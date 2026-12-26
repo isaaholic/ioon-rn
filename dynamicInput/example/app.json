@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "DynamicInput",
+    "slug": "ioon-rn-dynamicinput-example",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios", "android", "web"]
+  }
+}

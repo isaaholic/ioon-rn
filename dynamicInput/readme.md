@@ -1,72 +1,138 @@
+# ioon-rn-dynamicinput
 
-# ioon-rn-DynamicInput
+A tag input (chip input) for React Native and Expo.
 
-Dynamic Input Component for Modern React Native Applications
-
-
-
-
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
-
+- Enter or a comma adds a tag. Pasting `a, b, c` adds three.
+- Backspace in the empty input removes the last tag.
+- Follows the light or dark theme of the system.
+- One scrolling line, or wrapping lines.
+- Written in TypeScript, with no dependencies and no native code. Also runs on
+  the web with `react-native-web`.
 
 ## Installation
 
-Install ioon-rn-dynamicinput with npm
-
 ```bash
-  npm i ioon-rn-dynamicinput
+npm i ioon-rn-dynamicinput
 ```
 
-and import
+Needs React 18 and React Native 0.73 or newer.
 
-```javascript
-import { useState } from "react";
-import { View } from "react-native";
-import DynamicInput from "ioon-rn-dynamicinput";
+## Usage
+
+```tsx
+import { useState } from 'react';
+import DynamicInput from 'ioon-rn-dynamicinput';
 
 export default function App() {
-  const [data, setData] = useState([]);
+  const [tags, setTags] = useState<string[]>([]);
 
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: "#fff",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 25,
-      }}
-    >
-      <DynamicInput placeholder="Some text..." set={setData} data={data} />
-    </View>
+    <DynamicInput value={tags} onChange={setTags} placeholder="Add a tag" />
   );
 }
 ```
-## Demo
 
-![demo1](https://i.ibb.co/bv7DBD5/photo-2024-04-12-13-57-42.jpg)
-![demo2](https://i.ibb.co/N6JRzXb/photo-2024-04-12-13-57-38.jpg)
+### Only accept some tags
 
+A refused tag stays in the input, so the user can correct it.
+
+```tsx
+<DynamicInput
+  value={emails}
+  onChange={setEmails}
+  maxItems={5}
+  validate={(tag) => /^\S+@\S+\.\S+$/.test(tag)}
+  keyboardType="email-address"
+  autoCapitalize="none"
+/>
+```
+
+### Your own chip
+
+```tsx
+<DynamicInput
+  value={tags}
+  onChange={setTags}
+  renderItem={({ tag, remove }) => (
+    <Pressable onPress={remove}>
+      <Text>{tag}</Text>
+    </Pressable>
+  )}
+/>
+```
 
 ## Props
 
-| style       | StyleProp              | Style of View                    |
-|-------------|------------------------|----------------------------------|
-| textStyle   | StyleProp              | Style of Text of Dynamic Input   |
-| placeholder | string                 | placeholder of Text              |
-| data        | array (useState)       | State of Dynamic Data            |
-| set         | function (useState)    | Function used to update the data |
-| roundedItem | AnimatableNumericValue | Border Radius of Dynamic Item    |
-| itemColor   | ColorValue             | Background Color of Dynamic Item |
-| btnHeight   | DimensionValue         | Height of Close Button           |
-| btnColor    | ColorValue             | Color of Close Button            |
+`value` and `onChange` are required.
 
-## Authors
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `value` | `string[]` | | The tags |
+| `onChange` | `(tags: string[]) => void` | | Called with the complete new list |
+| `layout` | `'scroll' \| 'wrap'` | `'scroll'` | One scrolling line, or wrapping lines |
+| `separators` | `string[]` | `[',']` | Text that ends a tag. Pass `[]` to allow commas in tags |
+| `allowDuplicates` | `boolean` | `false` | |
+| `maxItems` | `number` | | The most tags the user can add |
+| `validate` | `(tag, tags) => boolean` | | Return `false` to refuse a tag |
+| `renderItem` | `({ tag, index, remove }) => ReactElement` | | Draws a tag in place of the default chip |
+| `style` | `StyleProp<ViewStyle>` | | Container |
+| `chipStyle` | `StyleProp<ViewStyle>` | | Chip |
+| `chipTextStyle` | `StyleProp<TextStyle>` | | Text of a chip |
+| `inputStyle` | `StyleProp<TextStyle>` | | Text input |
+| `closeIconColor` | `ColorValue` | theme | |
+| `closeIconSize` | `number` | `12` | |
+| `removeLabel` | `(tag) => string` | `Remove <tag>` | What a screen reader says for the remove button |
 
-- [@isaaholic](https://www.github.com/isaaholic)
+Other [`TextInput` props](https://reactnative.dev/docs/textinput#props), such as
+`placeholder`, `placeholderTextColor`, `keyboardType`, `onChangeText` and
+`onBlur`, go to the text input. `editable={false}` also hides the remove buttons.
 
+The keyboard stays open after a tag is added. Enter in the empty input closes it.
+
+### Ref
+
+```tsx
+const ref = useRef<DynamicInputRef>(null);
+```
+
+`focus()`, `blur()`, `isFocused()`, and `clear()`, which clears the text being
+typed and keeps the tags.
+
+### Dark theme in Expo
+
+Expo apps stay light unless `app.json` has `"userInterfaceStyle": "automatic"`.
+
+## Moving from 1.x
+
+| 1.x | 2.0 |
+| --- | --- |
+| `data` | `value` |
+| `set` | `onChange`, which gets the new list and not an updater function |
+| `itemColor` | `chipStyle={{ backgroundColor }}` |
+| `roundedItem` | `chipStyle={{ borderRadius }}` |
+| `btnColor` | `closeIconColor` |
+| `btnHeight` | `closeIconSize` |
+| `textStyle` | `chipTextStyle` and `inputStyle` |
+| `placeholderStyle={{ color }}` | `placeholderTextColor` |
+
+Also different in 2.0:
+
+- Duplicates are dropped. Pass `allowDuplicates` to keep them.
+- A comma ends a tag. Pass `separators={[]}` to allow commas in tags.
+- The colors follow the system theme. 1.x was always dark.
+
+## Example app
+
+```bash
+cd example
+npm install
+npm start
+```
+
+## Author
+
+[@isaaholic](https://github.com/isaaholic)
 
 ## License
 
-[MIT](https://choosealicense.com/licenses/mit/)
-
+[MIT](./LICENSE)
