@@ -6,6 +6,7 @@ A tag input (chip input) for React Native and Expo.
 - Backspace in the empty input removes the last tag.
 - Follows the light or dark theme of the system.
 - One scrolling line, or wrapping lines.
+- Tags fade in and out, and the others slide into place.
 - Written in TypeScript, with no dependencies and no native code. Also runs on
   the web with `react-native-web`.
 
@@ -74,6 +75,7 @@ A refused tag stays in the input, so the user can correct it.
 | `allowDuplicates` | `boolean` | `false` | |
 | `maxItems` | `number` | | The most tags the user can add |
 | `validate` | `(tag, tags) => boolean` | | Return `false` to refuse a tag |
+| `animated` | `boolean` | `true` | See [Animation](#animation) |
 | `renderItem` | `({ tag, index, remove }) => ReactElement` | | Draws a tag in place of the default chip |
 | `style` | `StyleProp<ViewStyle>` | | Container |
 | `chipStyle` | `StyleProp<ViewStyle>` | | Chip |
@@ -88,6 +90,17 @@ Other [`TextInput` props](https://reactnative.dev/docs/textinput#props), such as
 `onBlur`, go to the text input. `editable={false}` also hides the remove buttons.
 
 The keyboard stays open after a tag is added. Enter in the empty input closes it.
+
+### Animation
+
+`onChange` is called at once. Only the picture of a removed tag stays for
+another 150 ms.
+
+There is no animation with `animated={false}`, with "Reduce Motion" turned on in
+the system, or for chips drawn by `renderItem`.
+
+In Jest, use `jest.useFakeTimers()`. Otherwise React warns about updates outside
+`act`.
 
 ### Ref
 

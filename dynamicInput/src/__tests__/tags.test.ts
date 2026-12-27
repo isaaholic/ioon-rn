@@ -1,4 +1,4 @@
-import { readTags, tagKeys } from '../tags';
+import { readTags } from '../tags';
 import type { TagRules } from '../tags';
 
 const rules: TagRules = { separators: [','], allowDuplicates: false };
@@ -64,8 +64,4 @@ describe('readTags', () => {
       { added: ['Bakı, AZ'], rest: '' }
     );
   });
-});
-
-test('tagKeys are unique for equal tags', () => {
-  expect(new Set(tagKeys(['a', 'b', 'a'])).size).toBe(3);
 });

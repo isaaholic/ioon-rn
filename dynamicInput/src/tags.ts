@@ -72,13 +72,3 @@ export function readTags(
     .join(joiner);
   return { added, rest };
 }
-
-/** React keys that stay unique when the same tag is in the list twice. */
-export function tagKeys(tags: readonly string[]): string[] {
-  const seen = new Map<string, number>();
-  return tags.map((tag) => {
-    const count = seen.get(tag) ?? 0;
-    seen.set(tag, count + 1);
-    return `${count}:${tag}`;
-  });
-}

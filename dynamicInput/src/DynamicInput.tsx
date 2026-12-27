@@ -23,9 +23,12 @@ import type {
   TextStyle,
   ViewStyle,
 } from 'react-native';
+import { Chip } from './Chip';
 import { CloseIcon } from './CloseIcon';
-import { readTags, tagKeys } from './tags';
+import { createList, updateList } from './list';
+import { readTags } from './tags';
 import { darkTheme, lightTheme } from './theme';
+import { useReduceMotion } from './useReduceMotion';
 
 export type RenderItemInfo = {
   tag: string;
@@ -68,6 +71,11 @@ export type DynamicInputProps = Omit<TextInputProps, ManagedTextInputProps> & {
   maxItems?: number;
   /** Return `false` to refuse a tag. Its text stays in the input. */
   validate?: (tag: string, tags: readonly string[]) => boolean;
+  /**
+   * Tags fade in and out. Default: `true`. Off when the system asks for less
+   * motion, and for chips drawn by `renderItem`.
+   */
+  animated?: boolean;
   /** Draws a tag in place of the default chip. */
   renderItem?: (info: RenderItemInfo) => ReactElement | null;
   /** Style of the container. */
@@ -90,6 +98,8 @@ const KEEP_FOCUS =
     : { submitBehavior: 'submit' as const };
 
 const DEFAULT_SEPARATORS = [','];
+const SCROLL_GAP = 8;
+const WRAP_GAP = 6;
 const CLOSE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 const defaultRemoveLabel = (tag: string) => `Remove ${tag}`;
 
@@ -103,6 +113,7 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
       allowDuplicates = false,
       maxItems,
       validate,
+      animated = true,
       renderItem,
       style,
       chipStyle,
@@ -124,6 +135,18 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
     const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
     const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
     const contentWidth = useRef(0);
+
+    // `value` changes at once. The list also has the chips that still fade out.
+    const reduceMotion = useReduceMotion();
+    const [savedList, setList] = useState(() => createList(value));
+    const list = updateList(
+      savedList,
+      value,
+      animated && !reduceMotion && !renderItem
+    );
+    if (list !== savedList) {
+      setList(list);
+    }
 
     // The text as of the last event. State would be one render late when the
     // keyboard sends two events at once.
@@ -156,6 +179,7 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
     );
 
     const removeAt = (index: number) => {
+      setList((current) => ({ ...current, removedIndex: index }));
       onChange(value.filter((_, i) => i !== index));
     };
 
@@ -226,19 +250,37 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
       }
     };
 
-    const keys = tagKeys(value);
-    const chips = value.map((tag, index) => {
-      const remove = () => removeAt(index);
+    const wrapStyle = layout === 'wrap' ? StyleSheet.flatten(style) : undefined;
+    const wrapGap = wrapStyle?.columnGap ?? wrapStyle?.gap ?? WRAP_GAP;
+    const gap = layout === 'wrap' ? Number(wrapGap) || 0 : SCROLL_GAP;
+
+    let shownCount = 0;
+    const chips = list.items.map(({ id, tag, enters, leaving }) => {
+      const index = leaving ? -1 : shownCount++;
+      const remove = () => {
+        if (!leaving) {
+          removeAt(index);
+        }
+      };
       if (renderItem) {
         return (
-          <Fragment key={keys[index]}>
+          <Fragment key={id}>
             {renderItem({ tag, index, remove })}
           </Fragment>
         );
       }
       return (
-        <View
-          key={keys[index]}
+        <Chip
+          key={id}
+          enters={enters}
+          leaving={leaving}
+          gap={gap}
+          onLeft={() => {
+            setList((current) => ({
+              ...current,
+              items: current.items.filter((item) => item.id !== id),
+            }));
+          }}
           style={[
             styles.chip,
             editable && styles.chipWithClose,
@@ -266,7 +308,7 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
               />
             </TouchableOpacity>
           )}
-        </View>
+        </Chip>
       );
     });
 
@@ -326,9 +368,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 10,
   },
-  wrap: { flexWrap: 'wrap', paddingVertical: 6, gap: 6 },
+  wrap: { flexWrap: 'wrap', paddingVertical: 6, gap: WRAP_GAP },
   scroll: { flex: 1 },
-  scrollContent: { flexGrow: 1, alignItems: 'center', gap: 8 },
+  scrollContent: { flexGrow: 1, alignItems: 'center', gap: SCROLL_GAP },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

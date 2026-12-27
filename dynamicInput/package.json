@@ -1,6 +1,6 @@
 {
   "name": "ioon-rn-dynamicinput",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Tag input (chip input) for React Native: type to add tags, paste a list, delete with Backspace. TypeScript, light and dark, no dependencies.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
