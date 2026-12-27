@@ -33,6 +33,7 @@
   },
   "author": "isaaholic",
   "license": "MIT",
+  "funding": "https://kofe.al/@isaaholic",
   "peerDependencies": {
     "react": ">=18.0.0",
     "react-native": ">=0.73.0"
