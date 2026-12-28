@@ -1,15 +1,56 @@
-<h1 align="center" id="title">ioon - React Native</h1>
+# React Native Tag Input
 
-<p align="center"><img src="https://socialify.git.ci/isaaholic/ioon-rn/image?language=1&amp;owner=1&amp;name=1&amp;stargazers=1&amp;theme=Light" alt="project-image"></p>
+[`ioon-rn-dynamicinput`](https://www.npmjs.com/package/ioon-rn-dynamicinput) is
+a tag input (chip input) component for React Native and Expo. Type to add tags
+and tap ✕ to remove them, like the tags field in YouTube Studio.
 
-<p id="description">ioon is UI Kit for creating Modern and Dynamic React Native Application</p>
+![Adding and removing tags in React Native](https://raw.githubusercontent.com/isaaholic/ioon-rn/main/dynamicInput/docs/demo.gif)
 
-<h2>🧐 Features</h2>
+```bash
+npm i ioon-rn-dynamicinput
+```
 
-Here're some of the project's best features:
+```tsx
+import { useState } from 'react';
+import DynamicInput from 'ioon-rn-dynamicinput';
 
-- [ioon-rn-dynamicinput](./dynamicInput) - v2.1.0
+export default function App() {
+  const [tags, setTags] = useState<string[]>([]);
 
-<h2>🛡️ License:</h2>
+  return (
+    <DynamicInput value={tags} onChange={setTags} placeholder="Add a tag" />
+  );
+}
+```
 
-This project is licensed under the MIT
+## Features
+
+- Add tags with Enter or a comma, or paste a whole list
+- Remove tags with the ✕ button or with Backspace
+- One scrolling line of tags, or wrapping lines
+- Limits, validation (for example an email input) and your own chip component
+- Fade and slide animation
+- Light and dark theme
+- iOS, Android and web
+- Expo Go and the New Architecture
+- TypeScript, no dependencies, no native code
+
+[Read the full documentation](./dynamicInput#readme) for all props, suggestions
+(autocomplete), animation and the example app.
+
+## Coming from another tag input?
+
+The best-known tag inputs for React Native have not had a release in years:
+`react-native-tag-input` since 2018, `react-native-tags-input` since 2020 and
+`react-native-tags` since 2021. This one is maintained and works with React
+Native 0.73 and newer.
+
+## About ioon
+
+ioon is a UI kit for React Native. The tag input is part of it.
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## License
+
+[MIT](./LICENSE)

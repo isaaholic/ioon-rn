@@ -1,14 +1,20 @@
-# ioon-rn-dynamicinput
+# React Native Tag Input
 
-A tag input (chip input) for React Native and Expo.
+`ioon-rn-dynamicinput` is a tag input (chip input) component for React Native
+and Expo. Type to add tags and tap ✕ to remove them, like the tags field in
+YouTube Studio.
 
-- Enter or a comma adds a tag. Pasting `a, b, c` adds three.
-- Backspace in the empty input removes the last tag.
-- Follows the light or dark theme of the system.
-- One scrolling line, or wrapping lines.
+![Adding and removing tags in React Native](https://raw.githubusercontent.com/isaaholic/ioon-rn/main/dynamicInput/docs/demo.gif)
+
+- **Add tags** with Enter or a comma. Pasting `a, b, c` adds three.
+- **Remove tags** with the ✕ button, or with Backspace in the empty input.
+- One scrolling line of tags, or wrapping lines.
+- Your own colors, or your own chip component.
 - Tags fade in and out, and the others slide into place.
-- Written in TypeScript, with no dependencies and no native code. Also runs on
-  the web with `react-native-web`.
+- Follows the light or dark theme of the system.
+- No dependencies and no native code. Works in Expo Go and with the New
+  Architecture, and on the web with `react-native-web`.
+- Written in TypeScript.
 
 ## Installation
 
@@ -33,7 +39,7 @@ export default function App() {
 }
 ```
 
-### Only accept some tags
+### Only accept some tags, such as emails
 
 A refused tag stays in the input, so the user can correct it.
 
@@ -61,6 +67,49 @@ A refused tag stays in the input, so the user can correct it.
   )}
 />
 ```
+
+### Suggestions (autocomplete)
+
+The list of tags is yours, so a suggestion can add a tag too.
+
+```tsx
+const ref = useRef<DynamicInputRef>(null);
+const [tags, setTags] = useState<string[]>([]);
+const [text, setText] = useState('');
+
+const update = (next: string[]) => {
+  setTags(next);
+  setText('');
+};
+const matches = ALL_TAGS.filter(
+  (tag) => text !== '' && tag.startsWith(text) && !tags.includes(tag)
+);
+
+return (
+  <View>
+    <DynamicInput
+      ref={ref}
+      value={tags}
+      onChange={update}
+      onChangeText={setText}
+    />
+    {matches.map((tag) => (
+      <Pressable
+        key={tag}
+        onPress={() => {
+          update([...tags, tag]);
+          ref.current?.clear();
+        }}
+      >
+        <Text>{tag}</Text>
+      </Pressable>
+    ))}
+  </View>
+);
+```
+
+In a `ScrollView`, set `keyboardShouldPersistTaps="handled"`. Otherwise the first
+tap on a suggestion only closes the keyboard.
 
 ## Props
 
