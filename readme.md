@@ -6,6 +6,8 @@ and tap ✕ to remove them, like the tags field in YouTube Studio.
 
 ![Adding and removing tags in React Native](https://raw.githubusercontent.com/isaaholic/ioon-rn/main/dynamicInput/docs/demo.gif)
 
+[Try it in your browser with Expo Snack](https://snack.expo.dev/?name=React%20Native%20Tag%20Input&dependencies=ioon-rn-dynamicinput&platform=web&supportedPlatforms=ios,android,web&files=%7B%22App.tsx%22%3A%7B%22type%22%3A%22CODE%22%2C%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2Fisaaholic%2Fioon-rn%2Fmain%2FdynamicInput%2Fexample%2FApp.tsx%22%7D%7D)
+
 ```bash
 npm i ioon-rn-dynamicinput
 ```
@@ -27,6 +29,7 @@ export default function App() {
 
 - Add tags with Enter or a comma, or paste a whole list
 - Remove tags with the ✕ button or with Backspace
+- Suggestions (autocomplete) while the user types
 - One scrolling line of tags, or wrapping lines
 - Limits, validation (for example an email input) and your own chip component
 - Fade and slide animation
@@ -35,8 +38,8 @@ export default function App() {
 - Expo Go and the New Architecture
 - TypeScript, no dependencies, no native code
 
-[Read the full documentation](./dynamicInput#readme) for all props, suggestions
-(autocomplete), animation and the example app.
+[Read the full documentation](./dynamicInput#readme) for all props, more examples
+and the example app.
 
 ## Coming from another tag input?
 

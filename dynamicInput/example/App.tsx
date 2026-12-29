@@ -23,11 +23,25 @@ function Example({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const CITIES = [
+  'Bakı',
+  'Barcelona',
+  'Berlin',
+  'İstanbul',
+  'London',
+  'New York',
+  'Şəki',
+  'São Paulo',
+  'Tokyo',
+];
+
 export default function App() {
   const dark = useColorScheme() === 'dark';
   const [fruit, setFruit] = useState(['alma', 'armud', 'nar']);
   const [topics, setTopics] = useState(['react', 'react native', 'expo']);
   const [emails, setEmails] = useState<string[]>([]);
+  const [cities, setCities] = useState(['Tokyo']);
+  const [message, setMessage] = useState('');
   const [colors, setColors] = useState(['tomato', 'teal']);
 
   return (
@@ -53,6 +67,30 @@ export default function App() {
           placeholder="Add topic"
           style={styles.rounded}
         />
+      </Example>
+
+      <Example title="Suggestions, at most 4">
+        <DynamicInput
+          layout="wrap"
+          maxItems={4}
+          value={cities}
+          onChange={(next) => {
+            setCities(next);
+            setMessage('');
+          }}
+          onReject={(city, reason) =>
+            setMessage(
+              reason === 'full'
+                ? 'You can add 4 cities'
+                : `${city} is already there`
+            )
+          }
+          suggestions={CITIES}
+          placeholder="Add city, for example ba"
+          autoCorrect={false}
+          style={styles.rounded}
+        />
+        {message !== '' && <Text style={styles.message}>{message}</Text>}
       </Example>
 
       <Example title="Emails only (paste a list)">
@@ -103,6 +141,7 @@ const styles = StyleSheet.create({
   example: { gap: 8 },
   title: { fontSize: 16, fontWeight: '600' },
   rounded: { borderRadius: 14 },
+  message: { color: '#D0342C' },
   emailChip: { backgroundColor: '#2F5FD0', borderRadius: 18 },
   emailText: { color: '#FFF' },
   color: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },

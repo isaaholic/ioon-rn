@@ -1,6 +1,12 @@
-import { createRef, useState } from 'react';
+import { createRef, useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react-native';
 import DynamicInput from '..';
 import type { DynamicInputProps, DynamicInputRef } from '..';
 
@@ -94,6 +100,162 @@ describe('adding', () => {
   test('Enter keeps the keyboard open', async () => {
     await render(<Form />);
     expect(input().props.submitBehavior).toBe('submit');
+  });
+});
+
+describe('onReject', () => {
+  const onReject = jest.fn();
+  beforeEach(() => onReject.mockClear());
+
+  test('says why a tag was not added', async () => {
+    await render(
+      <Form
+        initial={['alma']}
+        maxItems={2}
+        validate={(tag) => tag.length > 2}
+        onReject={onReject}
+      />
+    );
+    await type('alma,');
+    await type('ab,');
+    await type('');
+    await type('nar,');
+    await type('heyva,');
+    expect(onReject.mock.calls).toEqual([
+      ['alma', 'duplicate'],
+      ['ab', 'invalid'],
+      ['heyva', 'full'],
+    ]);
+    expect(onChange.mock.calls).toEqual([[['alma', 'nar']]]);
+  });
+
+  test('a paste reports only the refused tags, after onChange', async () => {
+    onReject.mockImplementation(() =>
+      expect(onChange).toHaveBeenCalledTimes(1)
+    );
+    await render(
+      <Form validate={(tag) => tag.includes('@')} onReject={onReject} />
+    );
+    await type('a@x.az, foo, b@x.az');
+    expect(onReject.mock.calls).toEqual([['foo', 'invalid']]);
+    onReject.mockReset();
+  });
+
+  test('typing on does not report the waiting tags again, Enter does', async () => {
+    await render(<Form validate={() => false} onReject={onReject} />);
+    await type('a, b');
+    expect(onReject).toHaveBeenCalledTimes(2);
+    expect(input().props.value).toBe('a, b');
+    onReject.mockClear();
+
+    await type('a, bc');
+    await type('a, bcd');
+    expect(onReject).not.toHaveBeenCalled();
+
+    await submit();
+    expect(onReject.mock.calls).toEqual([
+      ['a', 'invalid'],
+      ['bcd', 'invalid'],
+    ]);
+  });
+});
+
+describe('suggestions', () => {
+  const fruit = ['Alma', 'Şaftalı', 'Nar', 'Albalı', 'Bakı, AZ'];
+  const shown = () =>
+    screen
+      .queryAllByRole('button')
+      .filter((button) => !button.props.accessibilityLabel)
+      .map((button) => within(button).getByText(/./).props.children);
+
+  test('show while typing, without the tags already added', async () => {
+    await render(<Form initial={['Nar']} suggestions={fruit} />);
+    expect(shown()).toEqual([]);
+    await type('al');
+    expect(shown()).toEqual(['Alma', 'Albalı', 'Şaftalı']);
+    await type('na');
+    expect(shown()).toEqual([]);
+    await type('');
+    expect(shown()).toEqual([]);
+  });
+
+  test('a tap adds the whole suggestion and empties the input', async () => {
+    await render(<Form initial={['Nar']} suggestions={fruit} />);
+    await type('bak');
+    await fireEvent.press(screen.getByText('Bakı, AZ'));
+    expect(onChange.mock.calls).toEqual([[['Nar', 'Bakı, AZ']]]);
+    expect(input().props.value).toBe('');
+    expect(shown()).toEqual([]);
+
+    // The next Backspace is for the tag, not for the text that is gone.
+    await press('Backspace');
+    expect(onChange).toHaveBeenLastCalledWith(['Nar']);
+  });
+
+  test('Enter adds the typed text and not a suggestion', async () => {
+    await render(<Form suggestions={fruit} />);
+    await type('al');
+    await submit();
+    expect(onChange.mock.calls).toEqual([[['al']]]);
+  });
+
+  test('a suggestion that validate refuses leaves the text alone', async () => {
+    const onReject = jest.fn();
+    await render(
+      <Form suggestions={fruit} validate={() => false} onReject={onReject} />
+    );
+    await type('nar');
+    await fireEvent.press(screen.getByText('Nar'));
+    expect(onReject.mock.calls).toEqual([['Nar', 'invalid']]);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input().props.value).toBe('nar');
+  });
+
+  test('none when the list is full or read only', async () => {
+    const { rerender } = await render(
+      <Form initial={['Nar']} maxItems={1} suggestions={fruit} />
+    );
+    await type('al');
+    expect(shown()).toEqual([]);
+    await rerender(<Form maxItems={2} suggestions={fruit} />);
+    expect(shown()).toHaveLength(3);
+    await rerender(<Form editable={false} suggestions={fruit} />);
+    expect(shown()).toEqual([]);
+  });
+
+  test('may arrive later without a new input', async () => {
+    const onUnmount = jest.fn();
+    const Probe = () => {
+      useEffect(() => onUnmount, []);
+      return null;
+    };
+    const renderItem = () => <Probe />;
+    const { rerender } = await render(
+      <Form initial={['Nar']} renderItem={renderItem} />
+    );
+    await type('al');
+    await rerender(
+      <Form initial={['Nar']} renderItem={renderItem} suggestions={fruit} />
+    );
+    expect(shown()).toHaveLength(3);
+    expect(input().props.value).toBe('al');
+    expect(onUnmount).not.toHaveBeenCalled();
+  });
+
+  test('takes styles', async () => {
+    await render(
+      <Form
+        suggestions={fruit}
+        suggestionStyle={{ borderColor: 'red' }}
+        suggestionTextStyle={{ color: 'blue' }}
+      />
+    );
+    await type('nar');
+    const text = screen.getByText('Nar');
+    expect(StyleSheet.flatten(text.props.style).color).toBe('blue');
+    expect(
+      StyleSheet.flatten(screen.getByRole('button').props.style).borderColor
+    ).toBe('red');
   });
 });
 

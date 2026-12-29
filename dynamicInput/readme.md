@@ -6,8 +6,11 @@ YouTube Studio.
 
 ![Adding and removing tags in React Native](https://raw.githubusercontent.com/isaaholic/ioon-rn/main/dynamicInput/docs/demo.gif)
 
+[Try it in your browser with Expo Snack](https://snack.expo.dev/?name=React%20Native%20Tag%20Input&dependencies=ioon-rn-dynamicinput&platform=web&supportedPlatforms=ios,android,web&files=%7B%22App.tsx%22%3A%7B%22type%22%3A%22CODE%22%2C%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2Fisaaholic%2Fioon-rn%2Fmain%2FdynamicInput%2Fexample%2FApp.tsx%22%7D%7D)
+
 - **Add tags** with Enter or a comma. Pasting `a, b, c` adds three.
 - **Remove tags** with the ✕ button, or with Backspace in the empty input.
+- **Suggestions** (autocomplete) while the user types.
 - One scrolling line of tags, or wrapping lines.
 - Your own colors, or your own chip component.
 - Tags fade in and out, and the others slide into place.
@@ -70,46 +73,60 @@ A refused tag stays in the input, so the user can correct it.
 
 ### Suggestions (autocomplete)
 
-The list of tags is yours, so a suggestion can add a tag too.
+![Chip input with suggestions in React Native](https://raw.githubusercontent.com/isaaholic/ioon-rn/main/dynamicInput/docs/suggestions.gif)
 
 ```tsx
-const ref = useRef<DynamicInputRef>(null);
-const [tags, setTags] = useState<string[]>([]);
-const [text, setText] = useState('');
-
-const update = (next: string[]) => {
-  setTags(next);
-  setText('');
-};
-const matches = ALL_TAGS.filter(
-  (tag) => text !== '' && tag.startsWith(text) && !tags.includes(tag)
-);
-
-return (
-  <View>
-    <DynamicInput
-      ref={ref}
-      value={tags}
-      onChange={update}
-      onChangeText={setText}
-    />
-    {matches.map((tag) => (
-      <Pressable
-        key={tag}
-        onPress={() => {
-          update([...tags, tag]);
-          ref.current?.clear();
-        }}
-      >
-        <Text>{tag}</Text>
-      </Pressable>
-    ))}
-  </View>
-);
+<DynamicInput
+  value={tags}
+  onChange={setTags}
+  suggestions={['expo', 'ios', 'android', 'react native']}
+/>
 ```
+
+While the user types, the suggestions that contain the text show in a row below
+the input, ten at most. A tap adds one. Capital letters and accents do not
+matter: `sao` finds `São Paulo`. Enter still adds the text as it was typed.
+
+The row comes right after the input in the same parent, so put the input in a
+`View` if that parent is a row.
 
 In a `ScrollView`, set `keyboardShouldPersistTaps="handled"`. Otherwise the first
 tap on a suggestion only closes the keyboard.
+
+To search on a server, load the list in `onChangeText`:
+
+```tsx
+<DynamicInput
+  value={tags}
+  onChange={setTags}
+  onChangeText={(text) => searchTags(text).then(setFound)}
+  suggestions={found}
+/>
+```
+
+Only results that contain the typed text are shown.
+
+### Say why a tag was refused
+
+![Messages for a duplicate tag and for too many tags in React Native](https://raw.githubusercontent.com/isaaholic/ioon-rn/main/dynamicInput/docs/on-reject.gif)
+
+```tsx
+<DynamicInput
+  value={tags}
+  onChange={(next) => {
+    setTags(next);
+    setMessage('');
+  }}
+  maxItems={3}
+  onReject={(tag, reason) => {
+    if (reason === 'full') setMessage('You can add 3 tags');
+    if (reason === 'duplicate') setMessage(`${tag} is already there`);
+  }}
+/>
+```
+
+`reason` is `'duplicate'`, `'full'` (there are `maxItems` tags) or `'invalid'`
+(`validate` returned `false`).
 
 ## Props
 
@@ -124,11 +141,15 @@ tap on a suggestion only closes the keyboard.
 | `allowDuplicates` | `boolean` | `false` | |
 | `maxItems` | `number` | | The most tags the user can add |
 | `validate` | `(tag, tags) => boolean` | | Return `false` to refuse a tag |
+| `onReject` | `(tag, reason) => void` | | Called for each tag that is not added |
+| `suggestions` | `string[]` | | Tags to offer while the user types |
 | `animated` | `boolean` | `true` | See [Animation](#animation) |
 | `renderItem` | `({ tag, index, remove }) => ReactElement` | | Draws a tag in place of the default chip |
 | `style` | `StyleProp<ViewStyle>` | | Container |
 | `chipStyle` | `StyleProp<ViewStyle>` | | Chip |
 | `chipTextStyle` | `StyleProp<TextStyle>` | | Text of a chip |
+| `suggestionStyle` | `StyleProp<ViewStyle>` | | Suggestion |
+| `suggestionTextStyle` | `StyleProp<TextStyle>` | | Text of a suggestion |
 | `inputStyle` | `StyleProp<TextStyle>` | | Text input |
 | `closeIconColor` | `ColorValue` | theme | |
 | `closeIconSize` | `number` | `12` | |

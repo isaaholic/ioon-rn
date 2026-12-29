@@ -26,7 +26,10 @@ import type {
 import { Chip } from './Chip';
 import { CloseIcon } from './CloseIcon';
 import { createList, updateList } from './list';
-import { readTags } from './tags';
+import { findSuggestions } from './suggest';
+import { Suggestions } from './Suggestions';
+import { findProblem, readTags, split } from './tags';
+import type { RejectReason, TagRules } from './tags';
 import { darkTheme, lightTheme } from './theme';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -72,6 +75,16 @@ export type DynamicInputProps = Omit<TextInputProps, ManagedTextInputProps> & {
   /** Return `false` to refuse a tag. Its text stays in the input. */
   validate?: (tag: string, tags: readonly string[]) => boolean;
   /**
+   * Called for each tag that is not added, so you can tell the user why. A tag
+   * that is only waiting in the input is not reported again.
+   */
+  onReject?: (tag: string, reason: RejectReason) => void;
+  /**
+   * Tags to offer while the user types. The ones that contain the text show in
+   * a row below the input, and a tap adds one.
+   */
+  suggestions?: readonly string[];
+  /**
    * Tags fade in and out. Default: `true`. Off when the system asks for less
    * motion, and for chips drawn by `renderItem`.
    */
@@ -82,6 +95,8 @@ export type DynamicInputProps = Omit<TextInputProps, ManagedTextInputProps> & {
   style?: StyleProp<ViewStyle>;
   chipStyle?: StyleProp<ViewStyle>;
   chipTextStyle?: StyleProp<TextStyle>;
+  suggestionStyle?: StyleProp<ViewStyle>;
+  suggestionTextStyle?: StyleProp<TextStyle>;
   inputStyle?: StyleProp<TextStyle>;
   closeIconColor?: ColorValue;
   /** Default: `12`. */
@@ -98,6 +113,7 @@ const KEEP_FOCUS =
     : { submitBehavior: 'submit' as const };
 
 const DEFAULT_SEPARATORS = [','];
+const MAX_SUGGESTIONS = 10;
 const SCROLL_GAP = 8;
 const WRAP_GAP = 6;
 const CLOSE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
@@ -113,11 +129,15 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
       allowDuplicates = false,
       maxItems,
       validate,
+      onReject,
+      suggestions,
       animated = true,
       renderItem,
       style,
       chipStyle,
       chipTextStyle,
+      suggestionStyle,
+      suggestionTextStyle,
       inputStyle,
       closeIconColor,
       closeIconSize = 12,
@@ -183,17 +203,41 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
       onChange(value.filter((_, i) => i !== index));
     };
 
-    const read = (next: string, finished: boolean) => {
-      const { added, rest } = readTags(
-        next,
-        value,
-        { separators, allowDuplicates, maxItems, validate },
-        finished
-      );
+    const rules: TagRules = {
+      separators,
+      allowDuplicates,
+      maxItems,
+      validate,
+    };
+
+    /** `waiting` are the refused tags that were in the input before. */
+    const read = (
+      next: string,
+      finished: boolean,
+      waiting: readonly string[] = []
+    ) => {
+      const { added, rejected, rest } = readTags(next, value, rules, finished);
       updateText(rest);
       if (added.length > 0) {
         onChange([...value, ...added]);
       }
+      for (const { tag, reason } of rejected) {
+        if (!waiting.includes(tag)) {
+          onReject?.(tag, reason);
+        }
+      }
+    };
+
+    const pickSuggestion = (tag: string) => {
+      const reason = findProblem(tag, value, rules);
+      if (reason) {
+        onReject?.(tag, reason);
+      } else {
+        updateText('');
+        onChange([...value, tag]);
+      }
+      // A click on the web takes the focus away from the input.
+      inputRef.current?.focus();
     };
 
     const handleChangeText: TextInputProps['onChangeText'] = (next) => {
@@ -208,7 +252,10 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
       const hasSeparator = separators.some(
         (separator) => separator !== '' && next.includes(separator)
       );
-      read(next, pasted && hasSeparator);
+      const waiting = split(previous, separators)
+        .slice(0, -1)
+        .map((part) => part.trim());
+      read(next, pasted && hasSeparator, waiting);
       onChangeText?.(next);
     };
 
@@ -327,7 +374,18 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
       />
     );
 
-    return (
+    const isFull = maxItems !== undefined && value.length >= maxItems;
+    const found =
+      suggestions && editable && !isFull
+        ? findSuggestions(
+            suggestions,
+            text,
+            allowDuplicates ? [] : value,
+            MAX_SUGGESTIONS
+          )
+        : [];
+
+    const box = (
       <View
         style={[
           styles.container,
@@ -356,6 +414,24 @@ export const DynamicInput = forwardRef<DynamicInputRef, DynamicInputProps>(
           </ScrollView>
         )}
       </View>
+    );
+
+    // Always a fragment: the input would lose the focus if it got a new parent
+    // when the suggestions arrive.
+    return (
+      <>
+        {box}
+        {found.length > 0 && (
+          <Suggestions
+            items={found}
+            text={text}
+            onPick={pickSuggestion}
+            theme={theme}
+            style={suggestionStyle}
+            textStyle={suggestionTextStyle}
+          />
+        )}
+      </>
     );
   }
 );

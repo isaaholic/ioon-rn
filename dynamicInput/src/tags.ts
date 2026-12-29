@@ -5,14 +5,21 @@ export type TagRules = {
   validate?: (tag: string, tags: readonly string[]) => boolean;
 };
 
+/**
+ * Why a tag was not added: it is already there, there are `maxItems` tags, or
+ * `validate` returned `false`.
+ */
+export type RejectReason = 'duplicate' | 'full' | 'invalid';
+
 export type ReadResult = {
   /** Tags to add, in the order they were typed. */
   added: string[];
+  rejected: { tag: string; reason: RejectReason }[];
   /** Text that stays in the input. */
   rest: string;
 };
 
-function split(text: string, separators: readonly string[]): string[] {
+export function split(text: string, separators: readonly string[]): string[] {
   let parts = [text];
   for (const separator of separators) {
     if (separator !== '') {
@@ -20,6 +27,21 @@ function split(text: string, separators: readonly string[]): string[] {
     }
   }
   return parts;
+}
+
+/** Why the rules refuse a tag, or `undefined` when it can be added. */
+export function findProblem(
+  tag: string,
+  tags: readonly string[],
+  rules: TagRules
+): RejectReason | undefined {
+  if (!rules.allowDuplicates && tags.includes(tag)) {
+    return 'duplicate';
+  }
+  if (rules.maxItems !== undefined && tags.length >= rules.maxItems) {
+    return 'full';
+  }
+  return rules.validate && !rules.validate(tag, tags) ? 'invalid' : undefined;
 }
 
 /**
@@ -40,26 +62,21 @@ export function readTags(
 ): ReadResult {
   const parts = split(text, rules.separators);
   if (parts.length === 1 && !finished) {
-    return { added: [], rest: text };
+    return { added: [], rejected: [], rest: text };
   }
 
   const unfinished = finished ? '' : (parts.pop() ?? '').trimStart();
   const added: string[] = [];
-  const rejected: string[] = [];
+  const rejected: ReadResult['rejected'] = [];
 
   for (const part of parts) {
     const tag = part.trim();
     if (tag === '') {
       continue;
     }
-    const current = [...tags, ...added];
-    if (!rules.allowDuplicates && current.includes(tag)) {
-      continue;
-    }
-    const isFull =
-      rules.maxItems !== undefined && current.length >= rules.maxItems;
-    if (isFull || (rules.validate && !rules.validate(tag, current))) {
-      rejected.push(tag);
+    const reason = findProblem(tag, [...tags, ...added], rules);
+    if (reason) {
+      rejected.push({ tag, reason });
     } else {
       added.push(tag);
     }
@@ -67,8 +84,9 @@ export function readTags(
 
   const separator = rules.separators.find((item) => item !== '') ?? '';
   const joiner = separator.trim() === '' ? separator : `${separator} `;
-  const rest = [...rejected, unfinished]
-    .filter((part) => part !== '')
-    .join(joiner);
-  return { added, rest };
+  const kept = rejected
+    .filter(({ reason }) => reason !== 'duplicate')
+    .map(({ tag }) => tag);
+  const rest = [...kept, unfinished].filter((part) => part !== '').join(joiner);
+  return { added, rejected, rest };
 }

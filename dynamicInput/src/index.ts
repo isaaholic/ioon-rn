@@ -4,3 +4,4 @@ export type {
   DynamicInputRef,
   RenderItemInfo,
 } from './DynamicInput';
+export type { RejectReason } from './tags';
